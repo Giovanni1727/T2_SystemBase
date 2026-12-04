@@ -251,16 +251,16 @@ export class Equipos implements OnInit {
     }
 
     if (this.esEdicion() && this.nuevoEquipo.id) {
-      this.equipoService.actualizar(this.nuevoEquipo.id, this.nuevoEquipo).subscribe({
-        next: () => this.cerrarModalYActualizar(),
-        error: () => this.mensajeModal.set('Error al actualizar el equipo.')
-      });
-    } else {
-      this.equipoService.guardar(this.nuevoEquipo).subscribe({
-        next: () => this.cerrarModalYActualizar(),
-        error: () => this.mensajeModal.set('Error al registrar. Verifica que el número de serie no esté duplicado.')
-      });
-    }
+        this.equipoService.actualizar(this.nuevoEquipo.id, this.nuevoEquipo).subscribe({
+          next: () => this.cerrarModalYActualizar(),
+          error: (err) => this.mensajeModal.set(err.error?.mensaje || 'Error al actualizar el equipo.')
+        });
+      } else {
+        this.equipoService.guardar(this.nuevoEquipo).subscribe({
+          next: () => this.cerrarModalYActualizar(),
+          error: (err) => this.mensajeModal.set(err.error?.mensaje || 'Error al registrar el equipo.')
+        });
+      }
   }
 
   cerrarModalYActualizar() {
@@ -370,7 +370,7 @@ export class Equipos implements OnInit {
     const doc = new jsPDF({ orientation: 'landscape' });
 
     doc.setFontSize(14);
-    doc.text('Inventario de Equipos TI - SystemBase PE', 14, 15);
+    doc.text(`Inventario de Equipos TI - ${nombreEmpresa}`, 14, 15);
 
     doc.setFontSize(10);
     doc.setTextColor(90);
