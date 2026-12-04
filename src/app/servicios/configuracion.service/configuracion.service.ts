@@ -3,14 +3,15 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Empresa } from '../../modelos/empresa/empresa';
 import { Usuario } from '../../modelos/usuario/usuario';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ConfiguracionService {
   private http = inject(HttpClient);
-  private urlEmpresas = 'http://localhost:8081/api/empresas';
-  private urlAuth = 'http://localhost:8081/api/auth';
+  private urlEmpresas = `${environment.apiUrl}/empresas`;
+  private urlAuth = `${environment.apiUrl}/auth`;
 
   listarEmpresas(): Observable<Empresa[]> {
     return this.http.get<Empresa[]>(this.urlEmpresas);
@@ -20,7 +21,6 @@ export class ConfiguracionService {
     return this.http.post<Empresa>(this.urlEmpresas, empresa);
   }
 
-  
   listarUsuarios(): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(`${this.urlAuth}/usuarios`);
   }
