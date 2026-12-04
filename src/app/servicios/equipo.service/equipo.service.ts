@@ -29,4 +29,7 @@ export class EquipoService {
   actualizar(id: number, equipo: Equipo): Observable<Equipo> {
     return this.http.put<Equipo>(`${this.apiUrl}/${id}`, equipo);
   }
+
+  
+
 }

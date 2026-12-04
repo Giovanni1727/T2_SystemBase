@@ -228,10 +228,82 @@ export class Equipos implements OnInit {
     };
   }
 
+  private validarFormularioEquipo(): string | null {
+    const faltantes: string[] = [];
+
+    // 1. Datos generales obligatorios
+    if (!this.nuevoEquipo.serie?.trim()) {
+      faltantes.push('Número de Serie');
+    }
+    if (!this.nuevoEquipo.tipo?.trim()) {
+      faltantes.push('Tipo de Equipo');
+    }
+    if (!this.nuevoEquipo.modelo?.trim()) {
+      faltantes.push('Modelo');
+    }
+
+    const empresaId = Number(this.nuevoEquipo.empresa?.id || 0);
+    const tieneEmpresa = empresaId > 0;
+    if (!tieneEmpresa) {
+      faltantes.push('Empresa Propietaria');
+    }
+
+    // 2. Fechas obligatorias solo si es empresa cliente (no SystemBase)
+    const esAlmacenPropio = tieneEmpresa && this.esEmpresaSystemBase(empresaId);
+    if (tieneEmpresa && !esAlmacenPropio) {
+      if (!this.nuevoEquipo.fechaInicioAlquiler) {
+        faltantes.push('Fecha de Inicio de Alquiler');
+      }
+      if (!this.nuevoEquipo.fechaFinAlquiler) {
+        faltantes.push('Fecha de Fin de Alquiler');
+      }
+    }
+
+    // 3. Especificaciones técnicas según el tipo de equipo
+    const tipo = this.nuevoEquipo.tipo?.trim();
+    if (tipo === 'Laptop' || tipo === 'Desktop') {
+      if (!this.nuevoEquipo.procesador?.trim()) {
+        faltantes.push('Procesador');
+      }
+      if (!this.nuevoEquipo.ram?.trim()) {
+        faltantes.push('Memoria RAM');
+      }
+      if (!this.nuevoEquipo.disco?.trim()) {
+        faltantes.push('Disco');
+      }
+      if (tipo === 'Laptop' && !this.nuevoEquipo.tamano?.trim()) {
+        faltantes.push('Tamaño de Pantalla');
+      }
+    } else if (tipo === 'Impresora' || tipo === 'Escaner' || tipo === 'Pistola') {
+      if (!this.nuevoEquipo.compatibilidad?.trim()) {
+        faltantes.push('Compatibilidad');
+      }
+      if (!this.nuevoEquipo.interfaz?.trim()) {
+        faltantes.push('Interfaz de Conexión');
+      }
+    }
+
+    // Si falta algún campo, lista exactamente cuáles
+    if (faltantes.length > 0) {
+      return `Faltan completar: ${faltantes.join(', ')}.`;
+    }
+
+    // 4. Regla de negocio de fechas
+    if (!esAlmacenPropio && this.nuevoEquipo.fechaInicioAlquiler && this.nuevoEquipo.fechaFinAlquiler) {
+      if (this.nuevoEquipo.fechaFinAlquiler < this.nuevoEquipo.fechaInicioAlquiler) {
+        return 'La Fecha de Fin de Alquiler no puede ser anterior a la Fecha de Inicio.';
+      }
+    }
+
+    return null;
+  }
+
   guardarEquipo() {
     this.mensajeModal.set('');
-    if (!this.nuevoEquipo.serie || !this.nuevoEquipo.modelo || !this.nuevoEquipo.empresa.id) {
-      this.mensajeModal.set('Por favor completa la Serie, el Modelo y la Empresa.');
+
+    const errorValidacion = this.validarFormularioEquipo();
+    if (errorValidacion) {
+      this.mensajeModal.set(errorValidacion);
       return;
     }
 
@@ -239,28 +311,26 @@ export class Equipos implements OnInit {
       this.nuevoEquipo.fechaInicioAlquiler = null;
       this.nuevoEquipo.fechaFinAlquiler = null;
       this.nuevoEquipo.mesesAlquiler = null;
-    } else {
-      if (!this.nuevoEquipo.fechaInicioAlquiler || !this.nuevoEquipo.fechaFinAlquiler) {
-        this.mensajeModal.set('Indica la fecha de inicio y la fecha de fin de alquiler.');
-        return;
-      }
-      if (this.nuevoEquipo.fechaFinAlquiler < this.nuevoEquipo.fechaInicioAlquiler) {
-        this.mensajeModal.set('La fecha de fin no puede ser anterior a la fecha de inicio.');
-        return;
-      }
     }
 
-    if (this.esEdicion() && this.nuevoEquipo.id) {
-        this.equipoService.actualizar(this.nuevoEquipo.id, this.nuevoEquipo).subscribe({
-          next: () => this.cerrarModalYActualizar(),
-          error: (err) => this.mensajeModal.set(err.error?.mensaje || 'Error al actualizar el equipo.')
-        });
-      } else {
-        this.equipoService.guardar(this.nuevoEquipo).subscribe({
-          next: () => this.cerrarModalYActualizar(),
-          error: (err) => this.mensajeModal.set(err.error?.mensaje || 'Error al registrar el equipo.')
-        });
+    const obtenerErrorServidor = (err: any, respaldo: string): string => {
+      if (err.error?.errores && Object.keys(err.error.errores).length > 0) {
+        return Object.values(err.error.errores).join(' | ');
       }
+      return err.error?.mensaje || respaldo;
+    };
+
+    if (this.esEdicion() && this.nuevoEquipo.id) {
+      this.equipoService.actualizar(this.nuevoEquipo.id, this.nuevoEquipo).subscribe({
+        next: () => this.cerrarModalYActualizar(),
+        error: (err) => this.mensajeModal.set(obtenerErrorServidor(err, 'Error al actualizar el equipo.'))
+      });
+    } else {
+      this.equipoService.guardar(this.nuevoEquipo).subscribe({
+        next: () => this.cerrarModalYActualizar(),
+        error: (err) => this.mensajeModal.set(obtenerErrorServidor(err, 'Error al registrar el equipo.'))
+      });
+    }
   }
 
   cerrarModalYActualizar() {
