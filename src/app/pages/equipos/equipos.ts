@@ -231,7 +231,7 @@ export class Equipos implements OnInit {
   private validarFormularioEquipo(): string | null {
     const faltantes: string[] = [];
 
-    // 1. Datos generales obligatorios
+    
     if (!this.nuevoEquipo.serie?.trim()) {
       faltantes.push('Número de Serie');
     }
@@ -248,7 +248,7 @@ export class Equipos implements OnInit {
       faltantes.push('Empresa Propietaria');
     }
 
-    // 2. Fechas obligatorias solo si es empresa cliente (no SystemBase)
+    
     const esAlmacenPropio = tieneEmpresa && this.esEmpresaSystemBase(empresaId);
     if (tieneEmpresa && !esAlmacenPropio) {
       if (!this.nuevoEquipo.fechaInicioAlquiler) {
@@ -259,7 +259,7 @@ export class Equipos implements OnInit {
       }
     }
 
-    // 3. Especificaciones técnicas según el tipo de equipo
+    
     const tipo = this.nuevoEquipo.tipo?.trim();
     if (tipo === 'Laptop' || tipo === 'Desktop') {
       if (!this.nuevoEquipo.procesador?.trim()) {
@@ -283,7 +283,7 @@ export class Equipos implements OnInit {
       }
     }
 
-    // Si falta algún campo, lista exactamente cuáles
+    
     if (faltantes.length > 0) {
       return `Faltan completar: ${faltantes.join(', ')}.`;
     }
